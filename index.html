@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StratML Demo Viewer</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <!-- Modern Navbar -->
+    <header class="navbar">
+        <div class="brand">🚀 StratML Viewer</div>
+        <nav class="nav-actions">
+            <button id="toggle-theme" aria-pressed="false" title="Toggle Dark/Light">🌗 Theme</button>
+            <button id="expand-all" title="Expand All Sections">＋ Expand All</button>
+            <button id="collapse-all" title="Collapse All Sections">－ Collapse All</button>
+        </nav>
+    </header>
+
+    <main>
+        <section id="toc" aria-labelledby="toc-heading" class="toc-panel">
+            <div class="toc-header">
+                <h2 id="toc-heading">📑 Table of Contents</h2>
+            </div>
+            <nav id="toc-content" aria-label="Table of contents">
+                <ul class="toc-list">
+                    <li class="toc-item"><a href="#" class="toc-link">📌 Expand All</a></li>
+                    <li class="toc-item"><div class="toc-category">👁️ Vision</div></li>
+                    <li class="toc-item">
+                        <div class="toc-category">🎯 Mission</div>
+                        <ul class="toc-sublist">
+                            <li><a href="#" class="toc-link">1: Education 📚</a></li>
+                            <li><a href="#" class="toc-link">2: Health and Population ❤️</a></li>
+                            <li><a href="#" class="toc-link">3: Governance 🏛️</a></li>
+                            <li><a href="#" class="toc-link">4: Infrastructure 🏗️</a></li>
+                            <li><a href="#" class="toc-link">5: Economic Growth 💰</a></li>
+                            <li><a href="#" class="toc-link">6: Agriculture 🌾</a></li>
+                            <li><a href="#" class="toc-link">7: Other ❓</a></li>
+                            <li><a href="#" class="toc-link">8: Administrative Costs 📊</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+        </section>
+
+        <section id="content" aria-labelledby="doc-heading">
+            <h2 id="doc-heading">📄 Document</h2>
+            <div id="doc-output" role="region" aria-live="polite">Loading...</div>
+            <button id="show-chart" title="Show Chart">📊 Show Chart</button>
+            <canvas id="chart-canvas" style="display:none; max-width:600px;"></canvas>
+        </section>
+    </main>
+
+    <footer>
+        <p>Generated from StratML using XSLT • Demo Project</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

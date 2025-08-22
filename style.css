@@ -1,0 +1,137 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f7f9;
+    color: #333;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.dark-theme {
+    background-color: #1a1a1a;
+    color: #f8f9fa;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #2c3e50;
+    padding: 10px 20px;
+    color: white;
+    position: fixed;
+    width: 100%;
+    top: 0;
+    z-index: 1000;
+}
+
+.brand {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.nav-actions button {
+    background: none;
+    border: 1px solid white;
+    color: white;
+    padding: 5px 10px;
+    margin-left: 10px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.nav-actions button:hover {
+    background-color: #34495e;
+}
+
+.toc-panel {
+    width: 250px;
+    background-color: #ffffff;
+    position: fixed;
+    height: 100%;
+    padding: 60px 0 20px 0; /* Adjusted for header overlap */
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+    transition: background-color 0.3s;
+}
+
+.dark-theme .toc-panel {
+    background-color: #2c2c2c;
+    box-shadow: 2px 0 5px rgba(255, 255, 255, 0.1);
+}
+
+.toc-list, .toc-sublist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.toc-item {
+    border-bottom: 1px solid #eee;
+}
+
+.toc-category {
+    padding: 10px 15px;
+    font-weight: bold;
+    color: #2980b9;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.dark-theme .toc-category {
+    color: #3498db;
+}
+
+.toc-category:hover {
+    background-color: #ecf0f1;
+}
+
+.dark-theme .toc-category:hover {
+    background-color: #34495e;
+}
+
+.toc-link {
+    display: block;
+    padding: 8px 15px 8px 30px;
+    text-decoration: none;
+    color: #7f8c8d;
+    transition: color 0.3s, background-color 0.3s;
+}
+
+.toc-link:hover {
+    color: #2980b9;
+    background-color: #f9f9f9;
+}
+
+.dark-theme .toc-link {
+    color: #bdc3c7;
+}
+
+.dark-theme .toc-link:hover {
+    color: #3498db;
+    background-color: #3d566e;
+}
+
+.toc-sublist {
+    display: none;
+    background-color: #fafafa;
+}
+
+.toc-item.active .toc-sublist {
+    display: block;
+}
+
+.dark-theme .toc-sublist {
+    background-color: #2f2f2f;
+}
+
+#content {
+    margin-left: 270px;
+    padding: 20px;
+    min-height: calc(100vh - 60px);
+    margin-top: 60px; /* Adjusted for header */
+}
+
+#chart-canvas {
+    max-width: 600px;
+    margin-top: 20px;
+}

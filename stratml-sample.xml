@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output method="html" encoding="UTF-8" indent="yes"/>
+
+  <xsl:param name="displayMode" select="'chart'"/><!-- 'table' or 'chart' -->
+  <xsl:param name="showLogos" select="'yes'"/><!-- 'yes' or 'no' -->
+
+  <xsl:template match="/StratML">
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>StratML Performance Dashboard</title>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            margin: 1em;
+            background-color: #f9f9f9;
+            line-height: 1.6;
+          }
+          .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1em;
+          }
+          .goal-card {
+            border: 1px solid #ccc;
+            padding: 1.5em;
+            margin-bottom: 1em;
+            background-color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            border-radius: 5px;
+          }
+          .goal-name {
+            font-weight: bold;
+            font-size: 1.3em;
+            margin-bottom: 0.5em;
+            color: #333;
+          }
+          .toc {
+            margin-bottom: 2em;
+            background-color: #fff;
+            padding: 1em;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+          }
+          .toc h2 {
+            font-size: 1.2em;
+            margin-bottom: 0.5em;
+          }
+          .toc ul {
+            list-style: none;
+            padding: 0;
+          }
+          .toc li {
+            margin: 0.5em 0;
+          }
+          .toc .collapsible {
+            cursor: pointer;
+            color: #007bff;
+          }
+          .toc .collapsible:hover {
+            text-decoration: underline;
+          }
+          .toc .hidden {
+            display: none;
+          }
+          svg.progress-bar {
+            width: 100%;
+            height: 30px;
+            margin: 0.5em 0;
+          }
+          .bar-target {
+            fill: #e0e0e0;
+          }
+          .bar-actual-success {
+            fill: #28a745; /* Green */
+          }
+          .bar-actual-fail {
+            fill: #dc3545; /* Red */
+          }
+          .stats {
+            font-size: 0.9em;
+            color: #555;
+            margin-top: 0.5em;
+          }
+          .logo {
+            max-width: 100px;
+            margin: 0.5em 0;
+            display: block;
+          }
+          .search-box {
+            margin-bottom: 1em;
+            padding: 0.5em;
+            width: 100%;
+            max-width: 300px;
+            font-size: 1em;
+          }
+          canvas.chart {
+            max-width: 100%;
+            margin-top: 1em;
+          }
+          svg rect:hover {
+            opacity: 0.85;
+            cursor: pointer;
+          }
+          .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+          }
+          @media (max-width: 768px) {
+            .container { padding: 0.5em; }
+            .goal-card { padding: 1em; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <h1>StratML Performance Dashboard</h1>
+
+          <input type="text" class="search-box" id="searchInput" placeholder="Search goals..." aria-label="Search goals" onkeyup="filterGoals()"/>
+
+          <div class="toc" role="navigation" aria-label="Table of Contents">
+            <h2>Table of Contents</h2>
+            <ul>
+              <li>
+                <span class="collapsible" onclick="toggleSection('values')" tabindex="0">Values</span>
+                <ul id="values" class="hidden">
+                  <xsl:for-each select="Value">
+                    <li><a href="#value-{position()}"><xsl:value-of select="Name"/></a></li>
+                  </xsl:for-each>
+                </ul>
+              </li>
+              <li>
+                <span class="collapsible" onclick="toggleSection('objectives')" tabindex="0">Objectives</span>
+                <ul id="objectives" class="hidden">
+                  <xsl:for-each select="Objective">
+                    <li><a href="#objective-{position()}"><xsl:value-of select="Name"/></a></li>
+                  </xsl:for-each>
+                </ul>
+              </li>
+            </ul>
+          </div>
+
+          <xsl:choose>
+            <xsl:when test="$displayMode='chart'">
+              <xsl:for-each select="Goal">
+                <div class="goal-card" role="region" aria-labelledby="goal-{position()}">
+                  <div class="goal-name" id="goal-{position()}">
+                    <xsl:value-of select="translate(Name, '&lt;&gt;&quot;&amp;', '')"/>
+                  </div>
+
+                  <xsl:if test="$showLogos='yes' and Organization/Logo">
+                    <img class="logo" src="{Organization/Logo}" alt="Logo of {Organization/Name}" aria-hidden="true"/>
+                  </xsl:if>
+
+                  <xsl:variable name="target" select="PerformanceIndicator/Target"/>
+                  <xsl:variable name="actual" select="PerformanceIndicator/Actual"/>
+                  <xsl:variable name="targetNum" select="number($target)"/>
+                  <xsl:variable name="actualNum" select="number($actual)"/>
+                  <xsl:variable name="percentage">
+                    <xsl:choose>
+                      <xsl:when test="$targetNum != 0 and $actualNum != ''">
+                        <xsl:value-of select="($actualNum div $targetNum) * 100"/>
+                      </xsl:when>
+                      <xsl:otherwise>0</xsl:otherwise>
+                    </xsl:choose>
+                  </xsl:variable>
+                  <xsl:variable name="actualWidth">
+                    <xsl:choose>
+                      <xsl:when test="$percentage > 100">100</xsl:when>
+                      <xsl:when test="$percentage < 0 or $actualNum = ''">0</xsl:when>
+                      <xsl:otherwise><xsl:value-of select="$percentage"/></xsl:otherwise>
+                    </xsl:choose>
+                  </xsl:variable>
+                  <xsl:variable name="status">
+                    <xsl:choose>
+                      <xsl:when test="$actualNum >= $targetNum and $actualNum != ''">success</xsl:when>
+                      <xsl:otherwise>fail</xsl:otherwise>
+                    </xsl:choose>
+                  </xsl:variable>
+
+                  <svg class="progress-bar" role="img" aria-label="Performance indicator for Goal: {translate(Name, '&lt;&gt;&quot;&amp;', '')}">
+                    <rect class="bar-target" x="0" y="10" width="100%" height="20"/>
+                    <rect class="bar-actual-{$status}" x="0" y="10" width="{$actualWidth}%" height="20">
+                      <title>
+                        <xsl:text>Goal: </xsl:text>
+                        <xsl:value-of select="translate(Name, '&lt;&gt;&quot;&amp;', '')"/>
+                        <xsl:text>, Target: </xsl:text>
+                        <xsl:value-of select="$target"/>
+                        <xsl:text>, Actual: </xsl:text>
+                        <xsl:choose>
+                          <xsl:when test="$actualNum != ''"><xsl:value-of select="$actual"/></xsl:when>
+                          <xsl:otherwise>Missing</xsl:otherwise>
+                        </xsl:choose>
+                        <xsl:if test="$percentage > 100 and $actualNum != ''">
+                          <xsl:text> (Exceeded by </xsl:text>
+                          <xsl:value-of select="format-number($percentage - 100, '0.##')"/>
+                          <xsl:text>%)</xsl:text>
+                        </xsl:if>
+                      </title>
+                    </rect>
+                  </svg>
+
+                  <div class="stats">
+                    <span>🎯 Target: <xsl:value-of select="$target"/></span> |
+                    <span>✅ Actual: <xsl:choose>
+                      <xsl:when test="$actualNum != ''"><xsl:value-of select="$actual"/></xsl:when>
+                      <xsl:otherwise>Missing</xsl:otherwise>
+                    </xsl:choose></span>
+                  </div>
+
+                  <xsl:if test="PerformanceIndicator/HistoricalData">
+                    <canvas id="chart-{position()}" class="chart" aria-label="Trend chart for Goal: {translate(Name, '&lt;&gt;&quot;&amp;', '')}"></canvas>
+                    <script>
+                      <![CDATA[
+                      new Chart(document.getElementById('chart-]]><xsl:value-of select="position()"/><![CDATA['), {
+                        type: 'line',
+                        data: {
+                          labels: [ ]]>
+                          <xsl:for-each select="PerformanceIndicator/HistoricalData/Point">
+                            <xsl:if test="position() > 1"><xsl:text>,</xsl:text></xsl:if>
+                            <xsl:text>'</xsl:text>
+                            <xsl:value-of select="translate(Date, '&lt;&gt;&quot;&amp;', '')"/>
+                            <xsl:text>'</xsl:text>
+                          </xsl:for-each>
+                          <![CDATA[ ],
+                          datasets: [{
+                            label: 'Actual Performance',
+                            data: [ ]]>
+                            <xsl:for-each select="PerformanceIndicator/HistoricalData/Point">
+                              <xsl:if test="position() > 1"><xsl:text>,</xsl:text></xsl:if>
+                              <xsl:choose>
+                                <xsl:when test="number(Value) != ''">
+                                  <xsl:value-of select="number(Value)"/>
+                                </xsl:when>
+                                <xsl:otherwise>0</xsl:otherwise>
+                              </xsl:choose>
+                            </xsl:for-each>
+                          <![CDATA[ ],
+                            borderColor: '#007bff',
+                            fill: false
+                          }, {
+                            label: 'Target',
+                            data: [ ]]>
+                            <xsl:for-each select="PerformanceIndicator/HistoricalData/Point">
+                              <xsl:if test="position() > 1"><xsl:text>,</xsl:text></xsl:if>
+                              <xsl:value-of select="$targetNum"/>
+                            </xsl:for-each>
+                          <![CDATA[ ],
+                            borderColor: '#6c757d',
+                            borderDash: [5, 5],
+                            fill: false
+                          }]
+                        },
+                        options: {
+                          responsive: true,
+                          plugins: {
+                            title: {
+                              display: true,
+                              text: 'Performance Trend for ]]><xsl:value-of select="translate(Name, '&lt;&gt;&quot;&amp;', '')"/><![CDATA['
+                            },
+                            legend: { position: 'top' }
+                          },
+                          scales: {
+                            y: { beginAtZero: true }
+                          }
+                        }
+                      });
+                      ]]>
+                    </script>
+                  </xsl:if>
+                </div>
+              </xsl:for-each>
+            </xsl:when>
+            <xsl:otherwise>
+              <table border="1" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse;" role="grid" aria-label="Performance Data Table">
+                <tr>
+                  <th scope="col">Goal</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Actual</th>
+                </tr>
+                <xsl:for-each select="Goal">
+                  <tr>
+                    <td><xsl:value-of select="translate(Name, '&lt;&gt;&quot;&amp;', '')"/></td>
+                    <td><xsl:value-of select="PerformanceIndicator/Target"/></td>
+                    <td>
+                      <xsl:choose>
+                        <xsl:when test="PerformanceIndicator/Actual != ''">
+                          <xsl:value-of select="PerformanceIndicator/Actual"/>
+                        </xsl:when>
+                        <xsl:otherwise>Missing</xsl:otherwise>
+                      </xsl:choose>
+                    </td>
+                  </tr>
+                </xsl:for-each>
+              </table>
+            </xsl:otherwise>
+          </xsl:choose>
+        </div>
+
+        <script>
+          <![CDATA[
+          function toggleSection(id) {
+            const section = document.getElementById(id);
+            section.classList.toggle('hidden');
+          }
+
+          function filterGoals() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.goal-card');
+            cards.forEach(card => {
+              const name = card.querySelector('.goal-name').textContent.toLowerCase();
+              card.style.display = name.includes(input) ? '' : 'none';
+            });
+          }
+
+          document.querySelectorAll('.collapsible').forEach(item => {
+            item.setAttribute('tabindex', '0');
+            item.addEventListener('keypress', e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleSection(item.getAttribute('onclick').match(/'([^']+)'/)[1]);
+              }
+            });
+          });
+          ]]>
+        </script>
+      </body>
+    </html>
+  </xsl:template>
+</xsl:stylesheet>
