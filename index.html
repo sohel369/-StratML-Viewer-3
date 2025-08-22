@@ -1,44 +1,451 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StratML Demo Viewer</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Cinzel:wght@400;700&family=Montserrat:wght@400;500;600&display=swap">
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Playfair Display', Georgia, serif;
+            line-height: 1.7;
+            color: #2d2d2d;
+            background-color: #fff;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        .dark-theme {
+            background-color: #031321;
+            color: #e2e8f0;
+        }
+
+        /* Navbar styles */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.2rem 2.5rem;
+            background-color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .dark-theme .navbar {
+            background-color: #031321;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .brand {
+            font-family: 'Cinzel', serif;
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: #d4a373;
+            letter-spacing: 0.5px;
+        }
+
+        .dark-theme .brand {
+            color: #d4a373;
+        }
+
+        #toggle-toc {
+            display: none;
+            background: none;
+            border: none;
+            color: #d4a373;
+            font-size: 1.6em;
+            cursor: pointer;
+            margin-right: 1rem;
+        }
+
+        .nav-actions button {
+            margin-left: 1rem;
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background-color: #031321;
+            color: #ffffff;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+        }
+
+        .dark-theme .nav-actions button {
+            background-color: #1a2a44;
+        }
+
+        .nav-actions button:hover {
+            background-color: #1a2a44;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .dark-theme .nav-actions button:hover {
+            background-color: #2c4a6e;
+        }
+
+        .nav-actions button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        /* Main content layout */
+        main {
+            display: flex;
+            max-width: 1300px;
+            margin: 5.5rem auto 3rem;
+            gap: 2.5rem;
+            padding: 0 1.5rem;
+        }
+
+        /* Table of Contents panel */
+        .toc-panel {
+            flex: 0 0 320px;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+            padding: 2rem;
+            border: 1px solid #e2e8f0;
+            position: fixed;
+            top: 5.5rem;
+            left: 0;
+            height: calc(100vh - 5.5rem);
+            overflow-y: auto;
+            transition: transform 0.3s ease-in-out;
+            z-index: 900;
+        }
+
+        .dark-theme .toc-panel {
+            background-color: #031321;
+            border: 1px solid #4a5568;
+        }
+
+        .toc-panel.hidden {
+            transform: translateX(-100%);
+        }
+
+        .toc-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .toc-header h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #d4a373;
+            letter-spacing: 0.5px;
+        }
+
+        .toc-search {
+            width: 100%;
+            padding: 0.7rem;
+            margin-bottom: 1.2rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.95rem;
+            color: #2d2d2d;
+            background-color: #fff;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .dark-theme .toc-search {
+            background-color: #4a5568;
+            border-color: #718096;
+            color: #e2e8f0;
+        }
+
+        .toc-search:focus {
+            outline: none;
+            border-color: #d4a373;
+            box-shadow: 0 0 0 2px rgba(212, 163, 115, 0.2);
+        }
+
+        .toc-list {
+            list-style: none;
+        }
+
+        .toc-item {
+            margin: 0.7rem 0;
+        }
+
+        .toc-category {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            font-size: 1.15rem;
+            color: #2d2d2d;
+            margin: 0.8rem 0;
+            padding: 0.6rem 1rem;
+            border-left: 4px solid #d4a373;
+            cursor: pointer;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .dark-theme .toc-category {
+            color: #e2e8f0;
+        }
+
+        .toc-category:hover {
+            background-color: #f7ede2;
+            color: #d4a373;
+        }
+
+        .dark-theme .toc-category:hover {
+            background-color: #1a2a44;
+        }
+
+        .toc-link {
+            display: block;
+            padding: 0.7rem 1.3rem;
+            color: #4a5568;
+            text-decoration: none;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            transition: background-color 0.3s ease, color 0.3s ease, padding-left 0.3s ease;
+        }
+
+        .dark-theme .toc-link {
+            color: #cbd5e0;
+        }
+
+        .toc-link:hover {
+            background-color: #f7ede2;
+            color: #d4a373;
+            padding-left: 1.6rem;
+        }
+
+        .dark-theme .toc-link:hover {
+            background-color: #1a2a44;
+        }
+
+        .toc-sublist {
+            list-style: none;
+            margin-left: 1.8rem;
+            display: none;
+        }
+
+        .toc-item.active .toc-sublist {
+            display: block;
+        }
+
+        /* Content section */
+        #content {
+            flex: 1;
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+            margin-left: 340px;
+        }
+
+        .dark-theme #content {
+            background-color: #031321;
+            border: 1px solid #4a5568;
+        }
+
+        #doc-heading {
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            font-weight: 600;
+            color: #d4a373;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        #doc-output {
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+            color: #2d2d2d;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .dark-theme #doc-output {
+            color: #e2e8f0;
+        }
+
+        #show-chart {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 8px;
+            background-color: #031321;
+            color: #ffffff;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+        }
+
+        .dark-theme #show-chart {
+            background-color: #1a2a44;
+        }
+
+        #show-chart:hover {
+            background-color: #1a2a44;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .dark-theme #show-chart:hover {
+            background-color: #2c4a6e;
+        }
+
+        #show-chart:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        #chart-canvas {
+            margin-top: 2rem;
+            max-width: 100%;
+            max-height: 400px;
+            transition: opacity 0.3s ease;
+        }
+
+        #chart-canvas.hidden {
+            opacity: 0;
+            display: none;
+        }
+
+        /* Footer styles */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: #4a5568;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.9rem;
+            border-top: 1px solid #e2e8f0;
+            background-color: #fff;
+            margin-top: 3rem;
+        }
+
+        .dark-theme footer {
+            color: #cbd5e0;
+            border-top: 1px solid #4a5568;
+            background-color: #031321;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                margin: 5.5rem 1rem 1.5rem;
+            }
+
+            .toc-panel {
+                width: 100%;
+                z-index: 1000;
+                transform: translateX(-100%);
+            }
+
+            .toc-panel:not(.hidden) {
+                transform: translateX(0);
+            }
+
+            #content {
+                margin-left: 0;
+            }
+
+            #toggle-toc {
+                display: block;
+            }
+
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .nav-actions {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.8rem;
+            }
+
+            .brand {
+                font-size: 1.6rem;
+            }
+
+            .toc-header h2,
+            #doc-heading {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 
 <body>
     <!-- Modern Navbar -->
     <header class="navbar">
-        <div class="brand">🚀 StratML Viewer</div>
+        <div class="flex items-center">
+            <button id="toggle-toc" aria-label="Toggle Table of Contents">☰</button>
+            <div class="brand">🚀 StratML Viewer</div>
+        </div>
         <nav class="nav-actions">
             <button id="toggle-theme" aria-pressed="false" title="Toggle Dark/Light">🌗 Theme</button>
-            <button id="expand-all" title="Expand All Sections">＋ Expand All</button>
-            <button id="collapse-all" title="Collapse All Sections">－ Collapse All</button>
+            <button id="expand-all" title="Expand All Sections">＋ Expand
+                All</button>
+            <button id="collapse-all" title="Collapse All Sections">－
+                Collapse All</button>
         </nav>
     </header>
 
     <main>
-        <section id="toc" aria-labelledby="toc-heading" class="toc-panel">
+        <section id="toc" aria-labelledby="toc-heading" class="toc-panel hidden">
             <div class="toc-header">
                 <h2 id="toc-heading">📑 Table of Contents</h2>
+                <input type="text" id="toc-search" class="toc-search" placeholder="Search ToC..."
+                    aria-label="Search Table of Contents">
             </div>
             <nav id="toc-content" aria-label="Table of contents">
                 <ul class="toc-list">
-                    <li class="toc-item"><a href="#" class="toc-link">📌 Expand All</a></li>
-                    <li class="toc-item"><div class="toc-category">👁️ Vision</div></li>
+                    <li class="toc-item"><a href="#" class="toc-link">📌
+                            Expand All</a></li>
+                    <li class="toc-item">
+                        <div class="toc-category">👁️
+                            Vision</div>
+                    </li>
                     <li class="toc-item">
                         <div class="toc-category">🎯 Mission</div>
                         <ul class="toc-sublist">
-                            <li><a href="#" class="toc-link">1: Education 📚</a></li>
-                            <li><a href="#" class="toc-link">2: Health and Population ❤️</a></li>
-                            <li><a href="#" class="toc-link">3: Governance 🏛️</a></li>
-                            <li><a href="#" class="toc-link">4: Infrastructure 🏗️</a></li>
-                            <li><a href="#" class="toc-link">5: Economic Growth 💰</a></li>
-                            <li><a href="#" class="toc-link">6: Agriculture 🌾</a></li>
-                            <li><a href="#" class="toc-link">7: Other ❓</a></li>
-                            <li><a href="#" class="toc-link">8: Administrative Costs 📊</a></li>
+                            <li><a href="#" class="toc-link">1: Education
+                                    📚</a></li>
+                            <li><a href="#" class="toc-link">2: Health and
+                                    Population ❤️</a></li>
+                            <li><a href="#" class="toc-link">3: Governance
+                                    🏛️</a></li>
+                            <li><a href="#" class="toc-link">4:
+                                    Infrastructure 🏗️</a></li>
+                            <li><a href="#" class="toc-link">5: Economic
+                                    Growth 💰</a></li>
+                            <li><a href="#" class="toc-link">6: Agriculture
+                                    🌾</a></li>
+                            <li><a href="#" class="toc-link">7: Other
+                                    ❓</a></li>
+                            <li><a href="#" class="toc-link">8:
+                                    Administrative Costs 📊</a></li>
                         </ul>
                     </li>
                 </ul>
@@ -48,8 +455,9 @@
         <section id="content" aria-labelledby="doc-heading">
             <h2 id="doc-heading">📄 Document</h2>
             <div id="doc-output" role="region" aria-live="polite">Loading...</div>
-            <button id="show-chart" title="Show Chart">📊 Show Chart</button>
-            <canvas id="chart-canvas" style="display:none; max-width:600px;"></canvas>
+            <button id="show-chart" title="Show Chart">📊 Show Pie
+                Chart</button>
+            <canvas id="chart-canvas" class="hidden"></canvas>
         </section>
     </main>
 
@@ -57,6 +465,132 @@
         <p>Generated from StratML using XSLT • Demo Project</p>
     </footer>
 
-    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleThemeBtn = document.getElementById('toggle-theme');
+            const expandAllBtn = document.getElementById('expand-all');
+            const collapseAllBtn = document.getElementById('collapse-all');
+            const toggleTocBtn = document.getElementById('toggle-toc');
+            const tocPanel = document.getElementById('toc');
+            const tocItems = document.querySelectorAll('.toc-item');
+            const tocSearch = document.getElementById('toc-search');
+            const showChartBtn = document.getElementById('show-chart');
+            const chartCanvas = document.getElementById('chart-canvas');
+            let chartInstance = null;
+
+            // Theme toggle
+            toggleThemeBtn.addEventListener('click', () => {
+                document.body.classList.toggle('dark-theme');
+                toggleThemeBtn.setAttribute('aria-pressed', document.body.classList.contains('dark-theme'));
+            });
+
+            // Toggle ToC on mobile
+            toggleTocBtn.addEventListener('click', () => {
+                tocPanel.classList.toggle('hidden');
+            });
+
+            // Expand/Collapse ToC and Chart
+            tocItems.forEach(item => {
+                const category = item.querySelector('.toc-category');
+                if (category) {
+                    category.addEventListener('click', () => {
+                        item.classList.toggle('active');
+                    });
+                }
+            });
+
+            expandAllBtn.addEventListener('click', () => {
+                tocItems.forEach(item => {
+                    const sublist = item.querySelector('.toc-sublist');
+                    if (sublist) item.classList.add('active');
+                });
+                // Show chart
+                if (chartInstance) chartInstance.destroy();
+                chartCanvas.classList.remove('hidden');
+                chartInstance = new Chart(chartCanvas.getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Education', 'Health', 'Governance', 'Infra', 'Econ Growth', 'Agriculture', 'Other', 'Admin'],
+                        datasets: [{
+                            label: 'Budget Allocation (M$)',
+                            data: [50, 30, 20, 40, 35, 25, 15, 10],
+                            backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#C9CBCF', '#FF5733'],
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' },
+                            title: { display: true, text: 'Budget Allocation Overview' }
+                        }
+                    }
+
+                });
+            });
+
+            collapseAllBtn.addEventListener('click', () => {
+                tocItems.forEach(item => {
+                    const sublist = item.querySelector('.toc-sublist');
+                    if (sublist) item.classList.remove('active');
+                });
+                // Hide chart
+                chartCanvas.classList.add('hidden');
+                if (chartInstance) chartInstance.destroy();
+            });
+
+
+            // ToC Search functionality
+            tocSearch.addEventListener('input', () => {
+                const searchTerm = tocSearch.value.toLowerCase();
+                tocItems.forEach(item => {
+                    const link = item.querySelector('.toc-link, .toc-category');
+                    const text = link ? link.textContent.toLowerCase() : '';
+                    item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+                    if (link.classList.contains('toc-category') && text.includes(searchTerm)) {
+                        const sublist = item.querySelector('.toc-sublist');
+                        if (sublist) item.classList.add('active');
+                    }
+                });
+            });
+
+            // Show Chart button functionality
+            showChartBtn.addEventListener('click', () => {
+                if (chartInstance) chartInstance.destroy();
+                chartCanvas.classList.remove('hidden');
+                chartInstance = new Chart(chartCanvas.getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: ['Education', 'Health', 'Governance', 'Infra', 'Econ Growth', 'Agriculture', 'Other', 'Admin'],
+                        datasets: [{
+                            label: 'Budget Allocation (M$)',
+                            data: [50, 30, 20, 40, 35, 25, 15, 10],
+                            backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#C9CBCF', '#FF5733'],
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' },
+                            title: { display: true, text: 'Budget Allocation Overview' }
+                        }
+                    }
+                });
+            });
+
+            // Close ToC when clicking outside on mobile
+            document.addEventListener('click', (e) => {
+                if (!tocPanel.contains(e.target) && !toggleTocBtn.contains(e.target) && window.innerWidth <= 768) {
+                    tocPanel.classList.add('hidden');
+                }
+            });
+        });
+    </script>
 </body>
+
 </html>
